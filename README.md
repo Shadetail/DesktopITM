@@ -2,7 +2,7 @@
 
 SDR to HDR for your whole screen, on a hotkey.
 
-With Windows in HDR, SDR videos and games stop at the SDR white level, often as low as 80 nits. DesktopITM stretches that range up to a peak you choose, from 160 to 1800 nits: shadows stay as they are and the lift grows towards the highlights. This is inverse tone mapping (ITM), the same basic idea as RTX Video HDR, but you decide when it's on, and it works on anything the display shows: YouTube, local video, old games.
+With Windows in HDR, SDR videos and games stop at the SDR white level, often as low as 80 nits. DesktopITM stretches that range up to a peak you choose, from 160 to 10,000 nits: shadows stay as they are and the lift grows towards the highlights. This is inverse tone mapping (ITM), the same basic idea as RTX Video HDR, but you decide when it's on, and it works on anything the display shows: YouTube, local video, old games.
 
 It adds no latency and no GPU load. There is no overlay, no screen capture and nothing injected into games. It loads one curve into the graphics card's output table, which is applied as the picture leaves for the display.
 
@@ -11,10 +11,10 @@ It adds no latency and no GPU load. There is no overlay, no screen capture and n
 | Hotkey | What it does |
 |---|---|
 | **Ctrl+Alt+H** | ITM on or off for the HDR display under the mouse |
-| **Ctrl+Alt+Wheel** | Peak brightness, 160 to 1800 nits (starts at 1000) |
+| **Ctrl+Alt+Wheel** | Peak brightness, 160 to 10,000 nits (starts at 1000) |
 | **Ctrl+Alt+Shift+Wheel** | Curve shape: higher keeps midtones as they are and lifts only the highlights |
 
-The wheel also works while ITM is off, so you can pick a lower peak before switching on. White pages get very bright at 1000 nits.
+The wheel also works while ITM is off, so you can pick a lower peak before switching on. White pages get very bright at 1000 nits. Going above what your display can reach only clips highlights or leaves them to the display's own tone mapping.
 
 Exit from the tray icon. Switching off or exiting brings back whatever curve was loaded before.
 
@@ -63,6 +63,8 @@ With SDR white at 80 nits and the default shape of 1:
 | 42 | 111 | 160 | 218 |
 | 60 | 234 | 392 | 607 |
 | 80 | 500 | 1000 | 1800 |
+
+10,000 nits is the most an HDR10 signal can carry. The top setting itself lands a little lower, at roughly 8,400 to 9,900 nits depending on SDR white and curve shape, because the table runs out of room there and Windows refuses tables that stray too far from neutral. While ITM is on, the tooltip shows the peak you actually get.
 
 Windows can drop the table when the display mode changes or a fullscreen app starts, so DesktopITM checks twice a second and loads it again.
 

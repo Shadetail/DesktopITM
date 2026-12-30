@@ -7,11 +7,11 @@ One AutoHotkey v1.1 script, `DesktopITM.ahk`. The README explains what it does a
 - `python tests/run_tests.py` checks the curve math and the on/off/reload/exit flow in about 2 s. It runs altered copies from a temp folder and lifts HDR displays by only 0.5%, so it is safe while someone is using the PC. It skips displays that already have a curve loaded.
 - Don't launch the script itself to test: `#SingleInstance Force` replaces the running copy.
 - Nothing on the PC can see the result. Screenshots, capture APIs and HDRScopes all read the picture before the output table. How it looks needs a person or a light meter.
-- `SetDeviceGammaRamp` can report success without applying anything, so always read the table back. By default Windows refuses curves that stray more than half the range from neutral; the largest offset here is about 85 of 256 for a 1800-nit peak.
+- `SetDeviceGammaRamp` can report success without applying anything, so always read the table back. Windows refuses a table if any entry's high byte is more than 128 above its index (measured on build 26300 without `GdiIcmGammaRange` set; the limit below neutral wasn't measured). `BuildRamp` caps entries there, which only matters near 10,000 nits with SDR white below about 100.
 
 ## Findings behind the design (2026-12-30)
 
-- The gamma ramp in HDR mode acts on the PQ signal in BT.2020, after composition. 256 entries are precise enough: under one 12-bit step of error across the supported settings.
+- The gamma ramp in HDR mode acts on the PQ signal in BT.2020, after composition. 256 entries are precise enough: at most about four 12-bit steps of error up to a 5000-nit peak, and under one at shape 1. Near 10,000 nits white falls short instead (about 8,400 to 9,900 nits), because the entry above it can't be overshot any further.
 - SDR white usually falls between two entries. The entry above it is overshot so that white lands exactly on the peak.
 - `tools/itm_sim.py` compares the per-channel curve with a hue-preserving one. At a 1000-nit peak, chroma averages about 1.5x (about 2x on lit skin) and oranges shift towards red.
 

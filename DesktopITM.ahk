@@ -13,7 +13,7 @@
 
 ;@Ahk2Exe-SetName DesktopITM
 ;@Ahk2Exe-SetDescription DesktopITM - inverse tone mapping on a hotkey
-;@Ahk2Exe-SetVersion 1.0.0
+;@Ahk2Exe-SetVersion 1.1.0
 
 #NoEnv
 #SingleInstance Force
@@ -22,7 +22,7 @@
 SetBatchLines, -1
 SetFormat, FloatFast, 0.15
 
-global Peaks := [160, 200, 250, 320, 400, 500, 630, 800, 1000, 1250, 1500, 1800]
+global Peaks := [160, 200, 250, 320, 400, 500, 630, 800, 1000, 1250, 1500, 1800, 2200, 2700, 3300, 4000, 5000, 6300, 8000, 10000]
 global PeakIndex := 9        ; 1000 nits
 global Shape := 1.0          ; 1 = lift grows evenly with brightness, 2 to 3 = highlights only
 global MinLift := 1.25       ; the peak stays at least this many times above SDR white
@@ -76,12 +76,16 @@ StepShape(step) {
 }
 
 Refresh() {
-    ok := true
+    ok := true, peak := Peaks[PeakIndex]
     if (OnDevice != "") {
         BuildCurrent()
         ok := WriteRamp(OnDevice, CurRamp)
+        ; Near 10,000 nits the table can fall short of the chosen peak: show what white really gets.
+        peak := Peaks[PeakIndex], lands := WhiteLands(CurRamp, OnWhite)
+        if (lands < peak * 0.99)
+            peak := Round(lands, -2)
     }
-    text := "ITM " Peaks[PeakIndex] " nits, shape " Round(Shape, 2) (OnDevice = "" ? " (off)" : "")
+    text := "ITM " peak " nits, shape " Round(Shape, 2) (OnDevice = "" ? " (off)" : "")
     Osd(ok ? text : "Windows did not accept the curve on " OnDevice)
 }
 
@@ -140,7 +144,8 @@ BuildRamp(ByRef ramp, white, peak, shape) {
         } else {
             out := Max(top, i / 255)
         }
-        out := Max(prev, Min(1.0, out)), prev := out
+        ; Windows refuses a table with any entry more than 128 steps (of 256) above neutral.
+        out := Max(prev, Min(1.0, out, ((i + 128) * 256 + 255) / 65535)), prev := out
         PutEntry(ramp, i, Round(out * 65535))
     }
 }
@@ -159,9 +164,14 @@ PutEntry(ByRef ramp, i, value) {
 
 ; True if the table brightens SDR white (green channel) the way ours does; calibrations don't.
 LiftsWhite(ByRef ramp, white) {
+    return WhiteLands(ramp, white) > white * 1.2
+}
+
+; Nits that SDR white comes out at.
+WhiteLands(ByRef ramp, white) {
     pos := PqEnc(white) * 255, below := Floor(pos)
     a := NumGet(ramp, (256 + below) * 2, "ushort"), b := NumGet(ramp, (257 + below) * 2, "ushort")
-    return PqDec((a + (b - a) * (pos - below)) / 65535) > white * 1.2
+    return PqDec((a + (b - a) * (pos - below)) / 65535)
 }
 
 PqEnc(nits) {

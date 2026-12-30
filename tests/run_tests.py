@@ -77,7 +77,8 @@ def lookup(lut, code):
 
 def test_curve(folder):
     body = r'''
-for _, s in [[80, 1000, 1.0], [80, 1800, 2.0], [80, 160, 4.0], [80, 500, 0.5], [200, 1000, 1.5], [480, 630, 1.0]] {
+for _, s in [[80, 1000, 1.0], [80, 1800, 2.0], [80, 160, 4.0], [80, 500, 0.5], [200, 1000, 1.5], [480, 630, 1.0]
+    , [80, 4000, 1.0], [80, 8000, 1.0], [80, 10000, 1.0], [80, 10000, 0.5], [80, 10000, 4.0], [100, 10000, 1.0], [203, 10000, 1.0]] {
     BuildRamp(r, s[1], s[2], s[3])
     line := "RAMP " s[1] " " s[2] " " s[3] " " LiftsWhite(r, s[1])
     Loop 256
@@ -93,19 +94,25 @@ Log("FLOOR " Peaks[PeakIndex])
     lines = run_copy(folder, "curve", body)
     for line in (x.split() for x in lines if x.startswith("RAMP")):
         white, peak, shape = map(float, line[1:4])
-        lut = [int(x) / 65535 for x in line[5:]]
+        raw = [int(x) for x in line[5:]]
+        lut = [x / 65535 for x in raw]
         name = f"white {white:.0f}, peak {peak:.0f}, shape {shape}"
         assert len(lut) == 256 and lut == sorted(lut), f"{name}: not monotonic"
         assert line[4] == "1", f"{name}: a leftover curve would not be recognised"
-        assert abs(pq_dec(lookup(lut, pq_enc(white))) - peak) < peak * 0.002, f"{name}: white misses the peak"
+        assert max((x >> 8) - i for i, x in enumerate(raw)) <= 128, f"{name}: Windows would refuse this"
+        lands = pq_dec(lookup(lut, pq_enc(white)))
+        above = int(pq_enc(white) * 255) + 1        # the entry just above SDR white
+        capped = raw[above] == min(65535, (above + 128) * 256 + 255)
+        assert lands < peak * 1.002, f"{name}: white lands at {lands:.0f}"
+        # White may only fall short of the peak when the table has no room left (near 10,000 nits).
+        assert lands > peak * 0.998 or (capped and peak > 5000), f"{name}: white lands at {lands:.0f}"
         worst = 0
         for step in range(1, 1000):
             level = step / 1000
             want = pq_enc(white * level * (peak / white) ** (level ** shape))
             worst = max(worst, abs(lookup(lut, pq_enc(white * level)) - want) * 4095)
-        assert worst < 4, f"{name}: off by {worst:.1f} 12-bit steps"
-        assert max(abs(v - i / 255) for i, v in enumerate(lut)) < 0.5, f"{name}: beyond what Windows accepts"
-        print(f"  curve ok: {name}, worst error {worst:.2f} 12-bit steps")
+        assert worst < 4 or capped, f"{name}: off by {worst:.1f} 12-bit steps"
+        print(f"  curve ok: {name}: white lands at {lands:.0f} nits, worst error {worst:.2f} 12-bit steps")
     assert "NEUTRAL lifts=000" in lines, lines
     assert "FLOOR 630" in lines, lines
     return "curve: passed"
@@ -118,7 +125,7 @@ def test_flow(folder, dev):
     if before != [i * 257 for i in range(256)] * 3:
         return f"flow {dev}: skipped, a curve is already loaded"
     changes = [
-        ("global Peaks := [160, 200, 250, 320, 400, 500, 630, 800, 1000, 1250, 1500, 1800]",
+        ("global Peaks := [160, 200, 250, 320, 400, 500, 630, 800, 1000, 1250, 1500, 1800, 2200, 2700, 3300, 4000, 5000, 6300, 8000, 10000]",
          "global Peaks := [80.2, 80.4, 80.6]"),
         ("global PeakIndex := 9 ", "global PeakIndex := 2 "),
         ("global MinLift := 1.25 ", "global MinLift := 0 "),
