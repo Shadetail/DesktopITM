@@ -8,15 +8,17 @@ It adds no latency and no GPU load. There is no overlay, no screen capture and n
 
 ## Hotkeys
 
+They act on the HDR display under the mouse. Each display is switched and adjusted on its own, so you can have ITM on for several at once, each with its own peak.
+
 | Hotkey | What it does |
 |---|---|
-| **Ctrl+Alt+H** | ITM on or off for the HDR display under the mouse |
+| **Ctrl+Alt+H** | ITM on or off |
 | **Ctrl+Alt+Wheel** | Peak brightness, 160 to 10,000 nits (starts at 1000) |
 | **Ctrl+Alt+Shift+Wheel** | Curve shape: higher keeps midtones as they are and lifts only the highlights |
 
 The wheel also works while ITM is off, so you can pick a lower peak before switching on. White pages get very bright at 1000 nits. Going above what your display can reach only clips highlights or leaves them to the display's own tone mapping.
 
-Exit from the tray icon. Switching off or exiting brings back whatever curve was loaded before.
+Exit from the tray icon. Switching off or exiting brings back whatever curve was loaded before. Every display starts at 1000 nits again after a restart.
 
 ## Install
 
@@ -31,8 +33,6 @@ The exe is the script below compiled with AutoHotkey's own compiler. It isn't co
 - Windows 10 or 11 with HDR switched on for the display
 - Developed and tested on Windows 11 with an NVIDIA RTX 5090. Microsoft leaves the behavior of this table in HDR mode undefined, so AMD and Intel may differ. If you try one, please [open an issue](https://github.com/Shadetail/DesktopITM/issues) and say how it went.
 
-If nothing changes on NVIDIA, check *Adjust desktop color settings* in the NVIDIA Control Panel: the table is reportedly ignored in "Override to reference mode".
-
 ## Limitations
 
 - **It affects the whole display,** including white web pages and menus.
@@ -40,7 +40,7 @@ If nothing changes on NVIDIA, check *Adjust desktop color settings* in the NVIDI
 - **Colors get more saturated,** because red, green and blue are lifted separately. Strongly lit skin and oranges show it most, and oranges lean towards red. A lower peak or a higher curve shape reduces it.
 - **Smooth bright gradients can band.** At 1000 nits, neighboring 8-bit shades in bright areas end up about three times further apart than before.
 - **Screenshots, recordings and scopes don't show it,** since they read the picture before the table is applied.
-- **One display at a time.**
+- **NVIDIA's "Override to reference mode"** (NVIDIA Control Panel, *Adjust desktop color settings*) makes the driver ignore the table. DesktopITM lifts it for that display while ITM is on and puts it back afterwards, which takes one to two seconds each way. With the override off, switching is instant.
 - **Other tools that load gamma curves** (f.lux, calibration loaders, SDR gamma fixes) use the same table. DesktopITM replaces their curve while it's on and puts it back afterwards. A tool that keeps reloading its own curve will fight with it.
 - If the game or app in front runs as administrator, the wheel hotkeys only work when DesktopITM runs as administrator too.
 
@@ -67,6 +67,8 @@ With SDR white at 80 nits and the default shape of 1:
 10,000 nits is the most an HDR10 signal can carry. The top setting itself lands a little lower, at roughly 8,400 to 9,900 nits depending on SDR white and curve shape, because the table runs out of room there and Windows refuses tables that stray too far from neutral. While ITM is on, the tooltip shows the peak you actually get.
 
 Windows can drop the table when the display mode changes or a fullscreen app starts, so DesktopITM checks twice a second and loads it again.
+
+Reading the table back can't show whether the driver uses it. On NVIDIA, DesktopITM therefore asks the driver for the display's color accuracy mode, using an undocumented driver call. If a driver doesn't have that call, this step is skipped.
 
 ## Credits
 
